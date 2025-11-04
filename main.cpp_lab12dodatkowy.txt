@@ -1,0 +1,61 @@
+main.cpp:
+
+// main.cpp
+#include <iostream>
+#include <queue>
+#include <unistd.h>
+#include "monitor.h"
+
+using namespace std;
+
+queue<int> buffer;
+Semaphore mutex(1);
+
+void* consumer(void*) {
+    while(1) {
+        mutex.p();
+        if (buffer.size() > 0) {
+            std::cout << "Konsument, rozmiar bufora: " << buffer.size() << std::endl;
+            buffer.pop();
+        }
+        mutex.v();
+        usleep(rand()/100000);
+    }
+    return NULL;
+}
+
+void* producer(void*) {
+    while(1) {
+        mutex.p();
+        if (buffer.size() < 5) {
+            std::cout << "Producent, rozmiar bufora: " << buffer.size() << std::endl;
+            buffer.push(1);
+        }
+        mutex.v();
+        usleep(rand()/100000);
+    }
+    return NULL;
+}
+
+int main(void) {
+    pthread_t cons_1_id, cons_2_id, cons_3_id;
+    pthread_t prod_1_id, prod_2_id, prod_3_id;
+
+    pthread_create(&cons_1_id, NULL, &consumer, NULL);
+    pthread_create(&cons_2_id, NULL, &consumer, NULL);
+    pthread_create(&cons_3_id, NULL, &consumer, NULL);
+
+    pthread_create(&prod_1_id, NULL, &producer, NULL);
+    pthread_create(&prod_2_id, NULL, &producer, NULL);
+    pthread_create(&prod_3_id, NULL, &producer, NULL);
+
+    pthread_join(cons_1_id, NULL);
+    pthread_join(cons_2_id, NULL);
+    pthread_join(cons_3_id, NULL);
+
+    pthread_join(prod_1_id, NULL);
+    pthread_join(prod_2_id, NULL);
+    pthread_join(prod_3_id, NULL);
+
+    return 0;
+}
